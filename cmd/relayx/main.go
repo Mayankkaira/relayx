@@ -48,6 +48,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", Healthz(pool))
 	mux.HandleFunc("POST /endpoints", endpoint.Create(pool, logger))
+	mux.HandleFunc("GET /endpoints", endpoint.List(pool, logger))
 	server := &http.Server{
 		Addr:         ":" + newPort,
 		Handler:      mux,

@@ -27,6 +27,14 @@ type Response struct {
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
 }
+type ResponseList struct {
+	ID         string    `json:"id"`
+	URL        string    `json:"url"`
+	EventTypes []string  `json:"event_types"`
+	IsActive   bool      `json:"is_active"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
 
 func generateSecret() (string, error) {
 	b := make([]byte, 32)
@@ -82,5 +90,40 @@ func Create(pool *pgxpool.Pool, logger *slog.Logger) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(resp)
+	}
+}
+
+func List(pool *pgxpool.Pool, logger *slog.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		query := `SELECT id,url,event_types,is_active,created_at,updated_at from endpoints order by created_at desc`
+		hooks := make([]ResponseList, 0)
+		rows, err := pool.Query(r.Context(), query)
+		if err != nil {
+			logger.Error("query error", "err", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var resp ResponseList
+			err := rows.Scan(&resp.ID, &resp.URL, &resp.EventTypes, &resp.IsActive, &resp.CreatedAt, &resp.UpdatedAt)
+			if err != nil {
+				logger.Error("rowscan error", "err", err)
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			hooks = append(hooks, resp)
+		}
+		if err := rows.Err(); err != nil {
+			logger.Error("row iteration error", "err", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		err = json.NewEncoder(w).Encode(hooks)
+		if err != nil {
+			logger.Error("encoding error", "err", err)
+		}
 	}
 }
