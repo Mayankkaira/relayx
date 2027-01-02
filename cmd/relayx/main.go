@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	endpoint "github.com/Mayankkaira/relayx/internal/api"
 	"github.com/Mayankkaira/relayx/internal/db"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -46,6 +47,7 @@ func main() {
 	defer pool.Close()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", Healthz(pool))
+	mux.HandleFunc("POST /endpoints", endpoint.Create(pool, logger))
 	server := &http.Server{
 		Addr:         ":" + newPort,
 		Handler:      mux,
